@@ -329,6 +329,19 @@ local months = {
     ["outubro"]   = 10,
     ["novembro"]  = 11,
     ["dezembro"]  = 12,
+    -- German month names (Kindle Germany)
+    ["Januar"] = 1,
+    ["Februar"] = 2,
+    ["März"] = 3,
+    ["April"] = 4,
+    ["Mai"] = 5,
+    ["Juni"] = 6,
+    ["Juli"] = 7,
+    ["August"] = 8,
+    ["September"] = 9,
+    ["Oktober"] = 10,
+    ["November"] = 11,
+    ["Dezember"] = 12,
 }
 
 local pms = {
@@ -341,6 +354,15 @@ function MyClipping:getTime(line)
     local _, _, year, month, day = line:find("(%d+)年(%d+)月(%d+)日")
     if not year or not month or not day then
         _, _, year, month, day = line:find("(%d%d%d%d)-(%d%d)-(%d%d)")
+    end
+    if not year or not month or not day then
+        local german_day, german_month, german_year = line:match("(%d+)%.%s+([^%s]+)%s+(%d%d%d%d)")
+
+        if german_month and months[german_month] then
+            day = german_day
+            month = months[german_month]
+            year = german_year
+        end
     end
     if not year or not month or not day then
         for k, v in pairs(months) do
@@ -373,6 +395,14 @@ end
 function MyClipping:getInfo(line)
     local info = {}
     line = line or ""
+    if line:find("Ihre Markierung", 1, true)
+        or line:find("Deine Markierung", 1, true) then
+        info.sort = "highlight"
+        info.page = line:match("auf Seite%s+(%d+)")
+        info.location = line:match("bei Position%s+(%d+%-?%d*)")
+        info.time = self:getTime(line)
+        return info
+    end
     local _, _, part1, part2 = line:find("(.+)%s*|%s*(.+)")
 
     -- find entry type and location
